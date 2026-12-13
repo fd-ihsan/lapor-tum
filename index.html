@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#10243B; --blue:#1F5FBF; --orange:#F59A4D; --orange-t:#B34A0A; --light:#F4F6F9; --line:#D3DBE6; --muted:#5B6B7F; }
+  body { font-family: Inter, system-ui, sans-serif; margin: 0; background: var(--light); color: var(--navy); }
+  .top { background: var(--navy); padding: 18px 16px 20px; }
+  .top h1 { max-width: 560px; margin: 0 auto; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; color: #fff; }
+  .top h1 span { color: var(--orange); }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 14px 12px 24px; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(16,36,59,.10); }
+  .card h2 { font-family: 'Space Grotesk', Inter, sans-serif; font-size: 17px; margin: 0 0 8px; color: var(--navy); display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .card h2 .no { background: var(--orange); color: var(--navy); width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; flex: none; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-top: 10px; font-weight: 500; }
+  input, select, textarea { width: 100%; box-sizing: border-box; padding: 10px; font-family: inherit; font-size: 16px; color: var(--navy); border: 1px solid var(--line); border-radius: 8px; margin-top: 4px; background: #fff; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: var(--blue); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .item { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 6px; margin-top: 6px; }
+  .item.four { grid-template-columns: 1fr .8fr .8fr 1.1fr auto; }
+  .item input, .item select { margin-top: 0; padding: 8px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 400; font-family: Inter, system-ui, sans-serif; }
+  .info { font-size: 13px; color: var(--navy); margin-top: 6px; }
+  button { font-family: inherit; font-weight: 600; padding: 12px; font-size: 16px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; width: 100%; margin-top: 8px; }
+  button:disabled { opacity: .55; }
+  button.sec { background: #E3EAF5; color: var(--blue); }
+  button.del { background: #fde2e2; color: #8a1c1c; width: auto; padding: 8px 10px; margin: 0; }
+  .msg { border-radius: 8px; padding: 10px; font-size: 14px; margin-top: 10px; display: none; }
+  .msg.err { background: #fde2e2; color: #8a1c1c; display: block; }
+  .msg.ok { background: #e0f5e6; color: #1d6b35; display: block; }
+  .banner { display: none; border-radius: 10px; padding: 12px; margin-bottom: 14px; font-size: 14px; line-height: 1.4; background: #fff4d6; color: #6b4a00; border: 1px solid #f0d58a; }
+  .banner.ok { background: #e0f5e6; color: #1d6b35; border-color: #b9e3c5; }
+  .banner button { margin-top: 10px; background: #b36b00; padding: 10px; font-size: 15px; }
+  #waLink { display: none; margin-top: 10px; text-align: center; font-size: 15px; color: var(--blue); font-weight: 600; }
+  #preview { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 13px; background: var(--light); border-radius: 8px; padding: 10px; }
+</style>
+</head>
+<body>
+<div class="top"><h1>Laporan Metal <span>TUM</span></h1></div>
+<div class="wrap">
+
+  <div class="card">
+    <h2><span class="no">1</span>Data pengukuran</h2>
+    <div class="row">
+      <div><label>Tanggal</label><input type="date" id="tgl" onchange="onKeyChange()"></div>
+      <div><label>Shift</label>
+        <select id="shift" onchange="onKeyChange()">
+          <option value="">-- pilih --</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div><label>Stasiun</label>
+        <select id="stasiun" onchange="isiBlok(); onKeyChange()">
+          <option value="">-- pilih --</option><option value="1">1</option><option value="2">2</option>
+        </select>
+      </div>
+      <div><label>Deret</label>
+        <select id="deret" onchange="isiBlok(); onKeyChange()">
+          <option value="">-- pilih --</option><option value="100">Deret 100</option><option value="200">Deret 200</option>
+        </select>
+      </div>
+    </div>
+    <label>Blok</label>
+    <select id="blok" onchange="onKeyChange()"><option value="">-- pilih stasiun & deret --</option></select>
+    <label>Pelapor</label>
+    <input id="pelapor" placeholder="Nama petugas TUM" list="daftarPetugas" autocomplete="off">
+    <datalist id="daftarPetugas"></datalist>
+  </div>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="card">
+    <h2><span class="no">2</span>Tinggi metal (M) dan bath (S)</h2>
+    <div class="row">
+      <div><label>M sekarang</label><input id="m" inputmode="decimal" oninput="hitung()"></div>
+      <div><label>S sekarang</label><input id="s" inputmode="decimal" oninput="hitung()"></div>
+    </div>
+    <div class="row">
+      <div><label>M sebelumnya</label><input id="mprev" inputmode="decimal" oninput="hitung(); tampilInfoPrev()"></div>
+      <div><label>S sebelumnya</label><input id="sprev" inputmode="decimal" oninput="hitung(); tampilInfoPrev()"></div>
+    </div>
+    <div class="info" id="infoPembanding"></div>
+    <div class="info" id="dM"></div>
+    <div class="info" id="dS"></div>
+  </div>
+
+  <div class="card" id="recheckCard">
+    <h2><span class="no">3</span>M Recheck <span class="hint">(boleh dikosongkan)</span></h2>
+    <div class="hint" id="recheckNote" style="margin-bottom:8px"></div>
+    <div id="recheckList"></div>
+    <button class="sec" onclick="addRecheck()">+ Tambah pot recheck</button>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">4</span>Pot karang</h2>
+    <input id="karang" inputmode="decimal" placeholder="Contoh: 215, 161">
+    <div class="hint">Pisahkan dengan koma. Kosongkan jika tidak ada.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">5</span>TB dan BD</h2>
+    <div class="hint">BD = bandul. TB = teeth blade (1T sampai 1D). Status "x" berarti tidak ada.</div>
+    <div id="tbbdList"></div>
+    <button class="sec" onclick="addTbBd()">+ Tambah TB / BD</button>
+    <div class="hint">Kalau tidak ada yang perlu dilaporkan, biarkan kosong (akan tertulis "TB &amp; BD: ok").</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">6</span>Alat ukur, kebersihan, catatan</h2>
+    <div class="row">
+      <div><label>Alat ukur panjang</label><input id="panjang" value="3" inputmode="numeric"></div>
+      <div><label>Alat ukur pendek</label><input id="pendek" value="1" inputmode="numeric"></div>
+    </div>
+    <label>Kebersihan</label>
+    <select id="kebersihan"><option value="ok">ok</option><option value="tidak">tidak ok</option></select>
+    <label>Catatan</label>
+    <textarea id="catatan" rows="2"></textarea>
+  </div>
+
+  <div class="card">
+    <button class="sec" onclick="lihatTeks()">Lihat teks laporan</button>
+    <div id="preview" style="display:none; margin-top:10px"></div>
+    <button class="sec" id="btnSaja" onclick="simpan(false)">Simpan saja</button>
+    <button id="btnKirim" onclick="simpan(true)">Simpan &amp; kirim ke WhatsApp</button>
+    <div class="hint">"Simpan &amp; kirim" membuka WhatsApp dengan teks terisi. Pilih grup TUM lalu kirim.</div>
+    <div class="msg" id="msg"></div>
+    <a id="waLink" href="#" target="_blank" rel="noopener">WhatsApp tidak terbuka? Ketuk di sini.</a>
+  </div>
+</div>
+
+<script>
+// Alamat web app Apps Script (dari Deploy > Manage deployments). Isi saat dipasang di GitHub Pages.
+// Dibiarkan kosong jika halaman ini dibuka langsung dari Apps Script.
+const API_URL = '';
+
+// Memanggil fungsi server. Di Apps Script memakai google.script.run, di GitHub Pages memakai fetch.
+function runner() {
+  let ok = () => {}, fail = () => {};
+  const p = new Proxy({}, {
+    get(_, name) {
+      if (name === 'withSuccessHandler') return f => { ok = f; return p; };
+      if (name === 'withFailureHandler') return f => { fail = f; return p; };
+      return (...args) => {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          return google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[name](...args);
+        }
+        if (!API_URL) { fail(new Error('API_URL belum diisi di Index.html')); return; }
+        // text/plain menghindari preflight CORS yang tidak didukung Apps Script
+        fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                         body: JSON.stringify({ fn: name, args }) })
+          .then(r => r.json())
+          .then(j => j.ok ? ok(j.data) : fail(new Error(j.error || 'Terjadi kesalahan')))
+          .catch(() => fail(new Error('Tidak bisa terhubung ke server. Periksa sinyal lalu coba lagi.')));
+      };
+    }
+  });
+  return p;
+}
+</script>
+<script>
+const STASIUN_BLOK = { 1: [1, 2], 2: [3, 4] };
+const POSISI = ['1T', '2T', '3T', '4T', '4D', '3D', '2D', '1D'];
+const STATUS = {
+  BD: [['x', 'x'], ['geser', 'geser'], ['mengecil', 'mengecil']],
+  TB: [['x', 'x'], ['mengecil', 'mengecil']]
+};
+
+const $ = id => document.getElementById(id);
+function num(v) { const x = parseFloat(String(v).replace(',', '.')); return isNaN(x) || String(v).trim() === '' ? null : x; }
+function fmt(x) { return Number(x).toFixed(1).replace('.', ','); }
+function tampil(x) { return String(x).replace('.', ','); }
+function delta(now, prev) {
+  const d = Math.round((now - prev) * 10) / 10;
+  if (d > 0) return 'naik ' + fmt(d);
+  if (d < 0) return 'turun ' + fmt(-d);
+  return 'mendatar';
+}
+function setMsg(t, kind) { const m = $('msg'); m.textContent = t; m.className = 'msg ' + (kind || ''); }
+
+// ---- status laporan yang sedang dibuka ----
+let auto = null;          // {M, S} dari 4 shift sebelumnya, null bila tidak ada
+let loadedKey = null;     // kunci laporan yang sudah ada dan sedang dimuat/disimpan
+let pendingKey = null;    // kunci laporan yang sudah ada tapi belum dimuat (form sudah terisi)
+let pendingData = null;
+let pelaporBackup = '';   // nama pelapor yang diketik sebelum data dimuat
+let loadedPelapor = '';
+let seq = 0;              // penanda permintaan terbaru
+
+// Tanggal default hari ini
+(function () {
+  const t = new Date();
+  const p = n => String(n).padStart(2, '0');
+  $('tgl').value = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate());
+})();
+
+function isiBlok() {
+  const s = $('stasiun').value, deret = $('deret').value;
+  let html = '<option value="">-- pilih --</option>';
+  if (s && deret) {
+    html += STASIUN_BLOK[s].map(b => `<option value="${b}">Blok ${(deret / 100) + '-' + b}</option>`).join('');
+  }
+  $('blok').innerHTML = html;
+}
+
+function ambilHeader() {
+  return { tanggal: $('tgl').value, shift: $('shift').value, stasiun: $('stasiun').value,
+           deret: $('deret').value, blok: $('blok').value, pelapor: $('pelapor').value };
+}
+function keyStr() {
+  const h = ambilHeader();
+  if (!h.tanggal || !h.shift || !h.stasiun || !h.deret || !h.blok) return null;
+  return [h.tanggal, h.shift, h.stasiun, h.deret, h.blok].join('|');
+}
+function modeUpdate() {
+  const k = keyStr();
+  return !!k && (k === loadedKey || k === pendingKey);
+}
+function updateButtons() {
+  const u = modeUpdate();
+  $('btnSaja').textContent = u ? 'Update saja' : 'Simpan saja';
+  $('btnKirim').textContent = u ? 'Update & kirim ke WhatsApp' : 'Simpan & kirim ke WhatsApp';
+}
+
+// ---- banner ----
+function setBanner(teks, kind, tombol, aksi) {
+  const b = $('banner');
+  b.innerHTML = '';
+  if (!teks) { b.style.display = 'none'; return; }
+  b.className = 'banner' + (kind ? ' ' + kind : '');
+  const p = document.createElement('div');
+  p.textContent = teks;           // textContent: nama pelapor tidak ditafsirkan sebagai HTML
+  b.appendChild(p);
+  if (tombol) {
+    const btn = document.createElement('button');
+    btn.textContent = tombol;
+    btn.onclick = aksi;
+    b.appendChild(btn);
+  }
+  b.style.display = 'block';
+}
+function keteranganLaporan(r) {
+  let t = 'dibuat oleh ' + (r.info.pelapor || '(tanpa nama)') + ' pada ' + r.info.waktuSimpan;
+  if (r.info.waktuUbah) t += ', terakhir diubah ' + r.info.waktuUbah;
+  return t;
+}
+
+// ---- mengganti tanggal/shift/stasiun/deret/blok ----
+function onKeyChange() {
+  const my = ++seq;
+  const k = keyStr();
+  // Data laporan lain tidak boleh terbawa ke laporan baru
+  if (loadedKey && k !== loadedKey) { resetBody(); loadedKey = null; }
+  pendingKey = null; pendingData = null;
+  setBanner('');
+  setMsg('');
+  updateButtons();
+  if (!k) {
+    $('infoPembanding').textContent = 'Lengkapi tanggal, shift, stasiun, deret, dan blok.';
+    hitung();
+    return;
+  }
+  $('infoPembanding').textContent = 'Memeriksa data...';
+  const h = ambilHeader();
+  runner()
+    .withSuccessHandler(r => {
+      if (my !== seq) return;
+      if (r && !formKotor()) { muat(r, k); return; }
+      if (r) {
+        pendingKey = k; pendingData = r;
+        setBanner('Laporan untuk blok ini sudah ada (' + keteranganLaporan(r) + '). ' +
+                  'Jika Anda menyimpan, laporan itu akan ditimpa dengan isian Anda sekarang.',
+                  '', 'Muat data tersimpan (isian sekarang diganti)', () => muat(pendingData, pendingKey));
+        updateButtons();
+      }
+      cariPembanding(h, my);
+    })
+    .withFailureHandler(e => setMsg(e.message, 'err'))
+    .getLaporan(h.tanggal, h.shift, h.stasiun, h.deret, h.blok);
+}
+
+// Mencari M dan S dari 4 shift sebelumnya. Hasilnya hanya mengisi kolom, tetap bisa diubah.
+function cariPembanding(h, my) {
+  runner()
+    .withSuccessHandler(r => {
+      if (my !== seq) return;
+      if (r) {
+        auto = { M: r.M, S: r.S };
+        $('mprev').value = fmt(r.M);
+        $('sprev').value = fmt(r.S);
+      } else {
+        auto = null;
+        $('mprev').value = '';
+        $('sprev').value = '';
+      }
+      tampilInfoPrev();
+      hitung();
+    })
+    .withFailureHandler(e => setMsg(e.message, 'err'))
+    .getPembanding(h.tanggal, h.shift, h.deret, h.blok);
+}
+
+function tampilInfoPrev() {
+  const el = $('infoPembanding');
+  const mp = num($('mprev').value), sp = num($('sprev').value);
+  if (!auto) {
+    el.textContent = (loadedKey && loadedKey === keyStr())
+      ? 'Nilai sebelumnya dari laporan tersimpan. Bisa diubah.'
+      : 'Tidak ada pembanding 4 shift. Isi M dan S sebelumnya secara manual.';
+    return;
+  }
+  const sama = mp != null && sp != null && Math.abs(mp - auto.M) < 0.05 && Math.abs(sp - auto.S) < 0.05;
+  el.textContent = sama
+    ? 'Terisi otomatis dari 4 shift sebelumnya. Bisa diubah jika tidak cocok.'
+    : 'Diubah manual. Nilai otomatis dari 4 shift sebelumnya: M ' + fmt(auto.M) + ', S ' + fmt(auto.S) + '.';
+}
+
+function formKotor() {
+  return !!($('m').value.trim() || $('s').value.trim() || $('karang').value.trim() || $('catatan').value.trim() ||
+            document.querySelector('#recheckList .item') || document.querySelector('#tbbdList .item'));
+}
+
+function resetBody() {
+  ['m', 's', 'mprev', 'sprev', 'karang', 'catatan'].forEach(id => { $(id).value = ''; });
+  $('recheckList').innerHTML = '';
+  $('tbbdList').innerHTML = '';
+  $('panjang').value = '3';
+  $('pendek').value = '1';
+  $('kebersihan').value = 'ok';
+  if ($('pelapor').value === loadedPelapor) $('pelapor').value = pelaporBackup;
+  auto = null;
+  $('preview').style.display = 'none';
+  $('waLink').style.display = 'none';
+  hitung();
+}
+
+// Mengisi seluruh form dari laporan yang sudah tersimpan
+function muat(r, k) {
+  seq++;                          // batalkan pencarian pembanding yang masih berjalan
+  const d = r.data;
+  pelaporBackup = $('pelapor').value;
+  loadedPelapor = d.pelapor || '';
+  $('pelapor').value = loadedPelapor;
+  $('m').value = fmt(d.M);
+  $('s').value = fmt(d.S);
+  $('mprev').value = fmt(d.Mp);
+  $('sprev').value = fmt(d.Sp);
+  auto = d.auto || null;
+  $('recheckList').innerHTML = '';
+  (d.recheck || []).forEach(x => addRecheck(x));
+  $('karang').value = (d.karang || []).join(', ');
+  $('tbbdList').innerHTML = '';
+  (d.tbbd || []).forEach(x => addTbBd(x));
+  $('panjang').value = d.panjang;
+  $('pendek').value = d.pendek;
+  $('kebersihan').value = d.kebersihan === 'ok' ? 'ok' : 'tidak';
+  $('catatan').value = d.catatan || '';
+  loadedKey = k; pendingKey = null; pendingData = null;
+  let t = 'Laporan ini sudah ada (' + keteranganLaporan(r) + '). Anda sedang mengedit. Menyimpan akan memperbarui laporan ini.';
+  if (r.legacy) t += ' Catatan: TB, BD, dan M Recheck laporan lama ini tidak bisa dimuat. Isi ulang bila perlu.';
+  setBanner(t);
+  setMsg('');
+  tampilInfoPrev();
+  hitung();
+  updateButtons();
+}
+
+function hitung() {
+  const M = num($('m').value), Mp = num($('mprev').value);
+  const S = num($('s').value), Sp = num($('sprev').value);
+  $('dM').textContent = (M != null && Mp != null) ? 'M: ' + delta(M, Mp) : '';
+  $('dS').textContent = (S != null && Sp != null) ? 'S: ' + delta(S, Sp) : '';
+  const perlu = M != null && Mp != null && Math.abs(M - Mp) >= 0.5 - 1e-9;
+  $('recheckNote').textContent = perlu ? 'Selisih M 0,5 atau lebih. Sebaiknya isi M Recheck.' : '';
+}
+
+function addRecheck(v) {
+  v = v || {};
+  const d = document.createElement('div');
+  d.className = 'item';
+  d.innerHTML = '<input class="rp" inputmode="numeric" placeholder="Pot (209)">' +
+                '<input class="ra" inputmode="decimal" placeholder="Awal">' +
+                '<input class="rb" inputmode="decimal" placeholder="Recheck">' +
+                '<button class="del" onclick="this.parentNode.remove(); hitung()">×</button>';
+  $('recheckList').appendChild(d);
+  if (v.pot) d.querySelector('.rp').value = v.pot;
+  if (v.awal != null) d.querySelector('.ra').value = tampil(v.awal);
+  if (v.baru != null) d.querySelector('.rb').value = tampil(v.baru);
+  hitung();
+}
+
+function setStatus(sel, jenis) {
+  sel.innerHTML = STATUS[jenis].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+}
+function gantiJenis(sel) {
+  const row = sel.closest('.item');
+  setStatus(row.querySelector('.ts'), sel.value);
+  row.querySelector('.tpos').disabled = sel.value === 'BD';
+}
+
+function addTbBd(v) {
+  v = v || {};
+  const d = document.createElement('div');
+  d.className = 'item four';
+  d.innerHTML = '<input class="tp" inputmode="numeric" placeholder="Pot (256)">' +
+    '<select class="tj" onchange="gantiJenis(this)"><option value="BD">BD</option><option value="TB">TB</option></select>' +
+    '<select class="tpos">' + POSISI.map(p => `<option value="${p}">${p}</option>`).join('') + '</select>' +
+    '<select class="ts"></select>' +
+    '<button class="del" onclick="this.parentNode.remove()">×</button>';
+  $('tbbdList').appendChild(d);
+  const jenis = v.jenis === 'TB' ? 'TB' : 'BD';
+  d.querySelector('.tj').value = jenis;
+  setStatus(d.querySelector('.ts'), jenis);
+  d.querySelector('.tpos').disabled = jenis === 'BD';
+  if (v.pot) d.querySelector('.tp').value = v.pot;
+  if (jenis === 'TB' && v.posisi) d.querySelector('.tpos').value = v.posisi;
+  if (v.status) d.querySelector('.ts').value = v.status;
+}
+
+function kumpulData() {
+  const h = ambilHeader();
+  return Object.assign(h, {
+    M: num($('m').value), S: num($('s').value),
+    Mprev: num($('mprev').value), Sprev: num($('sprev').value),
+    auto: auto,
+    recheck: [...document.querySelectorAll('#recheckList .item')].map(r => ({
+      pot: r.querySelector('.rp').value,
+      awal: num(r.querySelector('.ra').value),
+      baru: num(r.querySelector('.rb').value)
+    })),
+    karang: $('karang').value,
+    tbbd: [...document.querySelectorAll('#tbbdList .item')].map(r => ({
+      pot: r.querySelector('.tp').value,
+      jenis: r.querySelector('.tj').value,
+      posisi: r.querySelector('.tpos').value,
+      status: r.querySelector('.ts').value
+    })),
+    panjang: $('panjang').value, pendek: $('pendek').value,
+    kebersihan: $('kebersihan').value, catatan: $('catatan').value
+  });
+}
+
+function lihatTeks() {
+  setMsg('');
+  runner()
+    .withSuccessHandler(r => { $('preview').textContent = r.text; $('preview').style.display = 'block'; })
+    .withFailureHandler(e => setMsg(e.message, 'err'))
+    .previewTeks(kumpulData());
+}
+
+function bukaWa(teks) {
+  const url = 'https://wa.me/?text=' + encodeURIComponent(teks);
+  const a = $('waLink');
+  a.href = url;
+  a.style.display = 'block';      // cadangan bila jendela baru diblokir
+  try { window.open(url, '_blank'); } catch (e) { /* abaikan */ }
+}
+
+function simpan(kirim) {
+  const k = keyStr();
+  setMsg('Menyimpan...', 'ok');
+  $('waLink').style.display = 'none';
+  $('btnSaja').disabled = true; $('btnKirim').disabled = true;
+  runner()
+    .withSuccessHandler(r => {
+      $('btnSaja').disabled = false; $('btnKirim').disabled = false;
+      loadedKey = k; pendingKey = null; pendingData = null;
+      pelaporBackup = $('pelapor').value; loadedPelapor = pelaporBackup;
+      tambahNama(loadedPelapor);
+      setBanner('Laporan ' + (r.updated ? 'diperbarui' : 'tersimpan') +
+                '. Perubahan berikutnya akan memperbarui laporan ini.', 'ok');
+      updateButtons();
+      tampilInfoPrev();
+      const awal = r.updated ? 'Laporan diperbarui. ' : 'Laporan tersimpan. ';
+      if (kirim) {
+        setMsg(awal + 'WhatsApp akan terbuka, pilih grup TUM lalu kirim.', 'ok');
+        bukaWa(r.text);
+      } else {
+        setMsg(awal + 'WhatsApp tidak dibuka.', 'ok');
+      }
+    })
+    .withFailureHandler(e => {
+      $('btnSaja').disabled = false; $('btnKirim').disabled = false;
+      setMsg(e.message, 'err');
+    })
+    .simpanLaporan(kumpulData());
+}
+
+function tambahNama(n) {
+  n = (n || '').trim();
+  if (!n) return;
+  const dl = $('daftarPetugas');
+  if ([...dl.options].some(o => o.value.toLowerCase() === n.toLowerCase())) return;
+  const o = document.createElement('option'); o.value = n; dl.appendChild(o);
+}
+runner().withSuccessHandler(list => (list || []).forEach(tambahNama)).getPetugas();
+
+updateButtons();
+</script>
+</body>
+</html>
