@@ -125,17 +125,22 @@
     <button class="sec" onclick="lihatTeks()">Lihat teks laporan</button>
     <div id="preview" style="display:none; margin-top:10px"></div>
     <button class="sec" id="btnSaja" onclick="simpan(false)">Simpan saja</button>
+    <button id="btnGrup" onclick="simpan('grup')" style="display:none">Simpan &amp; kirim ke grup</button>
+    <div id="kodeBox" style="display:none">
+      <label>Kode petugas</label>
+      <input id="kode" type="password" autocomplete="off" placeholder="Minta kode ke penyelia" oninput="simpanKode()">
+    </div>
     <button id="btnKirim" onclick="simpan(true)">Simpan &amp; kirim ke WhatsApp</button>
-    <div class="hint">"Simpan &amp; kirim" membuka WhatsApp dengan teks terisi. Pilih grup TUM lalu kirim.</div>
+    <div class="hint" id="hintKirim">"Simpan &amp; kirim ke WhatsApp" membuka WhatsApp dengan teks terisi. Pilih grup TUM lalu kirim.</div>
     <div class="msg" id="msg"></div>
     <a id="waLink" href="#" target="_blank" rel="noopener">WhatsApp tidak terbuka? Ketuk di sini.</a>
   </div>
 </div>
 
+<script src="config.js"></script>
 <script>
-// Alamat web app Apps Script (dari Deploy > Manage deployments). Isi saat dipasang di GitHub Pages.
-// Dibiarkan kosong jika halaman ini dibuka langsung dari Apps Script.
-const API_URL = 'https://script.google.com/macros/s/AKfycbzXX4tbw8CVZp5A9QiyUr58mA5HVeo_i09UR4fxBFf7lk9aMiSClWbrybgPryH_Qk4h1g/exec';
+// Alamat web app Apps Script ada di config.js (diisi sekali). Kosong jika dibuka langsung dari Apps Script.
+const API_URL = window.TUM_API_URL || '';  // diisi di config.js, jangan diubah di sini
 
 // Memanggil fungsi server. Di Apps Script memakai google.script.run, di GitHub Pages memakai fetch.
 function runner() {
@@ -223,6 +228,7 @@ function updateButtons() {
   const u = modeUpdate();
   $('btnSaja').textContent = u ? 'Update saja' : 'Simpan saja';
   $('btnKirim').textContent = u ? 'Update & kirim ke WhatsApp' : 'Simpan & kirim ke WhatsApp';
+  $('btnGrup').textContent = u ? 'Update & kirim ke grup' : 'Simpan & kirim ke grup';
 }
 
 // ---- banner ----
@@ -452,41 +458,56 @@ function lihatTeks() {
 }
 
 function bukaWa(teks) {
-  const url = 'https://wa.me/?text=' + encodeURIComponent(teks);
-  const a = $('waLink');
-  a.href = url;
-  a.style.display = 'block';      // cadangan bila jendela baru diblokir
+  const url = tampilWaLink(teks);  // tautan cadangan bila jendela baru diblokir
   try { window.open(url, '_blank'); } catch (e) { /* abaikan */ }
 }
 
+function tombolAktif(on) { ['btnSaja', 'btnKirim', 'btnGrup'].forEach(id => { $(id).disabled = !on; }); }
+function tampilWaLink(teks) {
+  const a = $('waLink');
+  a.href = 'https://wa.me/?text=' + encodeURIComponent(teks);
+  a.style.display = 'block';
+  return a.href;
+}
+function simpanKode() { try { localStorage.setItem('kodeTum', $('kode').value); } catch (e) { /* abaikan */ } }
+function bacaKode() { try { return localStorage.getItem('kodeTum') || ''; } catch (e) { return ''; } }
+
+// kirim: true = buka WhatsApp, false = simpan saja, 'grup' = kirim otomatis ke grup lewat server
 function simpan(kirim) {
   const k = keyStr();
-  setMsg('Menyimpan...', 'ok');
+  const mode = kirim === 'grup' ? 'grup' : (kirim ? 'wa' : 'saja');
+  setMsg(mode === 'grup' ? 'Menyimpan dan mengirim ke grup...' : 'Menyimpan...', 'ok');
   $('waLink').style.display = 'none';
-  $('btnSaja').disabled = true; $('btnKirim').disabled = true;
-  runner()
-    .withSuccessHandler(r => {
-      $('btnSaja').disabled = false; $('btnKirim').disabled = false;
-      loadedKey = k; pendingKey = null; pendingData = null;
-      pelaporBackup = $('pelapor').value; loadedPelapor = pelaporBackup;
-      tambahNama(loadedPelapor);
-      setBanner('Laporan ' + (r.updated ? 'diperbarui' : 'tersimpan') +
-                '. Perubahan berikutnya akan memperbarui laporan ini.', 'ok');
-      updateButtons();
-      tampilInfoPrev();
-      const awal = r.updated ? 'Laporan diperbarui. ' : 'Laporan tersimpan. ';
-      if (kirim) {
-        setMsg(awal + 'WhatsApp akan terbuka, pilih grup TUM lalu kirim.', 'ok');
-        bukaWa(r.text);
+  tombolAktif(false);
+  const sukses = r => {
+    tombolAktif(true);
+    loadedKey = k; pendingKey = null; pendingData = null;
+    pelaporBackup = $('pelapor').value; loadedPelapor = pelaporBackup;
+    tambahNama(loadedPelapor);
+    setBanner('Laporan ' + (r.updated ? 'diperbarui' : 'tersimpan') +
+              '. Perubahan berikutnya akan memperbarui laporan ini.', 'ok');
+    updateButtons();
+    tampilInfoPrev();
+    const awal = r.updated ? 'Laporan diperbarui. ' : 'Laporan tersimpan. ';
+    if (mode === 'wa') {
+      setMsg(awal + 'WhatsApp akan terbuka, pilih grup TUM lalu kirim.', 'ok');
+      bukaWa(r.text);
+    } else if (mode === 'grup') {
+      if (r.kirim && r.kirim.ok) {
+        setMsg(awal + 'Sudah terkirim ke grup.', 'ok');
       } else {
-        setMsg(awal + 'WhatsApp tidak dibuka.', 'ok');
+        setMsg(awal + 'Tetapi GAGAL terkirim ke grup: ' + ((r.kirim && r.kirim.error) || 'sebab tidak diketahui') +
+               '. Laporan aman di sheet. Coba lagi, atau kirim lewat WhatsApp di bawah.', 'err');
+        tampilWaLink(r.text);
       }
-    })
-    .withFailureHandler(e => {
-      $('btnSaja').disabled = false; $('btnKirim').disabled = false;
-      setMsg(e.message, 'err');
-    })
-    .simpanLaporan(kumpulData());
+    } else {
+      setMsg(awal + 'WhatsApp tidak dibuka.', 'ok');
+    }
+  };
+  const gagal = e => { tombolAktif(true); setMsg(e.message, 'err'); };
+  const g = runner().withSuccessHandler(sukses).withFailureHandler(gagal);
+  if (mode === 'grup') g.simpanDanKirim(kumpulData(), $('kode').value);
+  else g.simpanLaporan(kumpulData());
 }
 
 function tambahNama(n) {
@@ -497,6 +518,14 @@ function tambahNama(n) {
   const o = document.createElement('option'); o.value = n; dl.appendChild(o);
 }
 runner().withSuccessHandler(list => (list || []).forEach(tambahNama)).getPetugas();
+// Tombol kirim otomatis ke grup hanya muncul jika Fonnte sudah disetel di server
+runner().withSuccessHandler(i => {
+  if (!i || !i.fonnte) return;
+  $('btnGrup').style.display = 'block';
+  if (i.butuhKode) { $('kodeBox').style.display = 'block'; $('kode').value = bacaKode(); }
+  $('hintKirim').textContent = '"Simpan & kirim ke grup" mengirim laporan ke grup TUM otomatis, tanpa perlu ada di grup. ' +
+    '"Simpan & kirim ke WhatsApp" membuka WhatsApp Anda sendiri.';
+}).getInfoKirim();
 
 updateButtons();
 </script>
